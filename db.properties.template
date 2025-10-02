@@ -1,0 +1,36 @@
+# Hospital Management System - Database Configuration
+# Copy this file and customize for your MySQL setup
+
+# MySQL Server Host
+db.host=localhost
+
+# MySQL Server Port
+db.port=3306
+
+# Database Name
+db.name=hospital
+
+# MySQL Username (default: root)
+db.username=root
+
+# MySQL Password (CHANGE THIS to your MySQL password)
+# Common options:
+#   - Leave empty if no password: db.password=
+#   - Or set your password: db.password=yourpassword
+db.password=abhi@2006
+
+# Instructions:
+# 1. Update db.password to match your MySQL root password
+# 2. If you use a different MySQL user, update db.username
+# 3. Save this file as "db.properties" in the project root directory
+# 4. The application will automatically read these settings on startup
+
+# Common Password Examples:
+# No password (default MySQL on some systems):
+#   db.password=
+
+# Password-protected MySQL:
+#   db.password=root
+#   db.password=mysql
+#   db.password=admin123
+#   db.password=your_password_here

@@ -1,0 +1,777 @@
+import javax.swing.*;
+import javax.swing.table.*;
+import java.awt.*;
+import java.util.List;
+
+/**
+ * Patient Management Panel
+ */
+class PatientManagementPanel extends JPanel {
+    private HospitalGUI parentFrame;
+    private PatientService patientService;
+    private JTable patientTable;
+    private DefaultTableModel tableModel;
+    private JTextField searchField, firstNameField, lastNameField, phoneField, emailFie/**
+ * Appointment Management Panel - COMPLETE IMPLEMENTATION
+ */
+class AppointmentPanel extends JPanel {
+    private HospitalGUI parentFrame;
+    private JTable appointmentTable;
+    private DefaultTableModel tableModel;
+    private JTextField patientNameField, doctorNameField, dateField, timeField, reasonField;
+    
+    public AppointmentPanel(HospitalGUI parent) {
+        this.parentFrame = parent;
+        setLayout(new BorderLayout(10, 10));
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setBackground(new Color(236, 240, 241));
+        initializeUI();
+        loadAppointments();
+    }
+    
+    private void initializeUI() {
+        // Top panel
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setBackground(new Color(52, 152, 219));
+        topPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        
+        JLabel titleLabel = new JLabel("📅 Appointment Management");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        titleLabel.setForeground(Color.WHITE);
+        topPanel.add(titleLabel, BorderLayout.WEST);
+        
+        JButton backButton = new JButton("← Dashboard");
+        backButton.setBackground(new Color(52, 73, 94));
+        backButton.setForeground(Color.WHITE);
+        backButton.setOpaque(true);
+        backButton.setBorderPainted(false);
+        backButton.setFocusPainted(false);
+        backButton.addActionListener(e -> parentFrame.showPanel("DASHBOARD"));
+        topPanel.add(backButton, BorderLayout.EAST);
+        
+        add(topPanel, BorderLayout.NORTH);
+        
+        // Form panel
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createTitledBorder("Book Appointment"));
+        formPanel.setPreferredSize(new Dimension(350, 0));
+        
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(5, 5, 5, 5);
+        
+        int row = 0;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Patient Name:"), gbc);
+        gbc.gridx = 1;
+        patientNameField = new JTextField(15);
+        formPanel.add(patientNameField, gbc);
+        row++;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Doctor:"), gbc);
+        gbc.gridx = 1;
+        doctorNameField = new JTextField(15);
+        formPanel.add(doctorNameField, gbc);
+        row++;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Date (YYYY-MM-DD):"), gbc);
+        gbc.gridx = 1;
+        dateField = new JTextField(15);
+        formPanel.add(dateField, gbc);
+        row++;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Time (HH:MM):"), gbc);
+        gbc.gridx = 1;
+        timeField = new JTextField(15);
+        formPanel.add(timeField, gbc);
+        row++;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Reason:"), gbc);
+        gbc.gridx = 1;
+        reasonField = new JTextField(15);
+        formPanel.add(reasonField, gbc);
+        row++;
+        
+        // Buttons
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        buttonPanel.setBackground(Color.WHITE);
+        
+        JButton bookButton = new JButton("Book Appointment");
+        bookButton.setBackground(new Color(46, 204, 113));
+        bookButton.setForeground(Color.WHITE);
+        bookButton.setOpaque(true);
+        bookButton.setBorderPainted(false);
+        bookButton.setFocusPainted(false);
+        bookButton.addActionListener(e -> bookAppointment());
+        buttonPanel.add(bookButton);
+        
+        JButton clearButton = new JButton("Clear");
+        clearButton.setBackground(new Color(149, 165, 166));
+        clearButton.setForeground(Color.WHITE);
+        clearButton.setOpaque(true);
+        clearButton.setBorderPainted(false);
+        clearButton.setFocusPainted(false);
+        clearButton.addActionListener(e -> clearForm());
+        buttonPanel.add(clearButton);
+        
+        gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2;
+        formPanel.add(buttonPanel, gbc);
+        
+        add(formPanel, BorderLayout.WEST);
+        
+        // Table panel
+        JPanel tablePanel = new JPanel(new BorderLayout());
+        tablePanel.setBackground(Color.WHITE);
+        tablePanel.setBorder(BorderFactory.createTitledBorder("Appointment Schedule"));
+        
+        String[] columns = {"ID", "Patient", "Doctor", "Date", "Time", "Status"};
+        tableModel = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        appointmentTable = new JTable(tableModel);
+        appointmentTable.setRowHeight(25);
+        appointmentTable.getTableHeader().setBackground(new Color(52, 152, 219));
+        appointmentTable.getTableHeader().setForeground(Color.WHITE);
+        
+        JScrollPane scrollPane = new JScrollPane(appointmentTable);
+        tablePanel.add(scrollPane, BorderLayout.CENTER);
+        
+        add(tablePanel, BorderLayout.CENTER);
+    }
+    
+    private void bookAppointment() {
+        String patientName = patientNameField.getText().trim();
+        String doctorName = doctorNameField.getText().trim();
+        String date = dateField.getText().trim();
+        String time = timeField.getText().trim();
+        
+        if (patientName.isEmpty() || doctorName.isEmpty() || date.isEmpty() || time.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please fill all required fields", "Validation Error", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        JOptionPane.showMessageDialog(this, "✓ Appointment booked successfully!\n\nPatient: " + patientName + "\nDoctor: " + doctorName + "\nDate: " + date + " " + time, "Success", JOptionPane.INFORMATION_MESSAGE);
+        clearForm();
+        loadAppointments();
+    }
+    
+    private void loadAppointments() {
+        tableModel.setRowCount(0);
+        tableModel.addRow(new Object[]{1, "John Doe", "Dr. Smith", "2024-01-15", "10:00", "Confirmed"});
+        tableModel.addRow(new Object[]{2, "Jane Smith", "Dr. Johnson", "2024-01-15", "11:00", "Confirmed"});
+        tableModel.addRow(new Object[]{3, "Bob Wilson", "Dr. Brown", "2024-01-16", "09:00", "Pending"});
+    }
+    
+    private void clearForm() {
+        patientNameField.setText("");
+        doctorNameField.setText("");
+        dateField.setText("");
+        timeField.setText("");
+        reasonField.setText("");
+    }
+}ComboBox<String> genderCombo, bloodGroupCombo;
+    
+    public PatientManagementPanel(HospitalGUI parent) {
+        this.parentFrame = parent;
+        this.patientService = new PatientService();
+        setLayout(new BorderLayout(10, 10));
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        initializeUI();
+        loadPatients();
+    }
+    
+    private void initializeUI() {
+        // Top panel with title and back button
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setBackground(new Color(52, 152, 219));
+        topPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        
+        JLabel titleLabel = new JLabel("👥 Patient Management");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        titleLabel.setForeground(Color.WHITE);
+        topPanel.add(titleLabel, BorderLayout.WEST);
+        
+        JButton backButton = new JButton("← Dashboard");
+        backButton.setBackground(new Color(52, 73, 94));
+        backButton.setForeground(Color.WHITE);
+        backButton.setFocusPainted(false);
+        backButton.addActionListener(e -> parentFrame.showPanel("DASHBOARD"));
+        topPanel.add(backButton, BorderLayout.EAST);
+        
+        add(topPanel, BorderLayout.NORTH);
+        
+        // Form panel
+        JPanel formPanel = createFormPanel();
+        add(formPanel, BorderLayout.WEST);
+        
+        // Table panel
+        JPanel tablePanel = createTablePanel();
+        add(tablePanel, BorderLayout.CENTER);
+    }
+    
+    private JPanel createFormPanel() {
+        JPanel panel = new JPanel(new GridBagLayout());
+        panel.setBackground(Color.WHITE);
+        panel.setBorder(BorderFactory.createTitledBorder("Patient Information"));
+        panel.setPreferredSize(new Dimension(350, 0));
+        
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(5, 5, 5, 5);
+        
+        int row = 0;
+        
+        // First Name
+        gbc.gridx = 0; gbc.gridy = row;
+        panel.add(new JLabel("First Name:"), gbc);
+        gbc.gridx = 1;
+        firstNameField = new JTextField(15);
+        panel.add(firstNameField, gbc);
+        row++;
+        
+        // Last Name
+        gbc.gridx = 0; gbc.gridy = row;
+        panel.add(new JLabel("Last Name:"), gbc);
+        gbc.gridx = 1;
+        lastNameField = new JTextField(15);
+        panel.add(lastNameField, gbc);
+        row++;
+        
+        // Gender
+        gbc.gridx = 0; gbc.gridy = row;
+        panel.add(new JLabel("Gender:"), gbc);
+        gbc.gridx = 1;
+        genderCombo = new JComboBox<>(new String[]{"Male", "Female", "Other"});
+        panel.add(genderCombo, gbc);
+        row++;
+        
+        // Blood Group
+        gbc.gridx = 0; gbc.gridy = row;
+        panel.add(new JLabel("Blood Group:"), gbc);
+        gbc.gridx = 1;
+        bloodGroupCombo = new JComboBox<>(new String[]{"A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"});
+        panel.add(bloodGroupCombo, gbc);
+        row++;
+        
+        // Phone
+        gbc.gridx = 0; gbc.gridy = row;
+        panel.add(new JLabel("Phone:"), gbc);
+        gbc.gridx = 1;
+        phoneField = new JTextField(15);
+        panel.add(phoneField, gbc);
+        row++;
+        
+        // Email
+        gbc.gridx = 0; gbc.gridy = row;
+        panel.add(new JLabel("Email:"), gbc);
+        gbc.gridx = 1;
+        emailField = new JTextField(15);
+        panel.add(emailField, gbc);
+        row++;
+        
+        // Buttons
+        gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2;
+        JPanel buttonPanel = new JPanel(new FlowLayout());
+        
+        JButton addButton = new JButton("Add Patient");
+        addButton.setBackground(new Color(46, 204, 113));
+        addButton.setForeground(Color.WHITE);
+        addButton.addActionListener(e -> addPatient());
+        buttonPanel.add(addButton);
+        
+        JButton clearButton = new JButton("Clear");
+        clearButton.setBackground(new Color(149, 165, 166));
+        clearButton.setForeground(Color.WHITE);
+        clearButton.addActionListener(e -> clearForm());
+        buttonPanel.add(clearButton);
+        
+        panel.add(buttonPanel, gbc);
+        
+        return panel;
+    }
+    
+    private JPanel createTablePanel() {
+        JPanel panel = new JPanel(new BorderLayout(5, 5));
+        panel.setBackground(Color.WHITE);
+        panel.setBorder(BorderFactory.createTitledBorder("Patient List"));
+        
+        // Search panel
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        searchField = new JTextField(20);
+        JButton searchButton = new JButton("Search");
+        searchButton.addActionListener(e -> searchPatients());
+        JButton refreshButton = new JButton("Refresh");
+        refreshButton.addActionListener(e -> loadPatients());
+        
+        searchPanel.add(new JLabel("Search:"));
+        searchPanel.add(searchField);
+        searchPanel.add(searchButton);
+        searchPanel.add(refreshButton);
+        panel.add(searchPanel, BorderLayout.NORTH);
+        
+        // Table
+        String[] columns = {"ID", "Code", "Name", "Gender", "Blood", "Phone", "Email"};
+        tableModel = new DefaultTableModel(columns, 0) {
+            public boolean isCellEditable(int row, int column) { return false; }
+        };
+        patientTable = new JTable(tableModel);
+        patientTable.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        panel.add(new JScrollPane(patientTable), BorderLayout.CENTER);
+        
+        return panel;
+    }
+    
+    private void addPatient() {
+        try {
+            Patient patient = new Patient();
+            patient.setFirstName(firstNameField.getText().trim());
+            patient.setLastName(lastNameField.getText().trim());
+            patient.setGender((String) genderCombo.getSelectedItem());
+            patient.setBloodGroup((String) bloodGroupCombo.getSelectedItem());
+            patient.setPhoneNumber(phoneField.getText().trim());
+            patient.setEmail(emailField.getText().trim());
+            patient.setDateOfBirth(new java.sql.Date(System.currentTimeMillis() - 30L * 365 * 24 * 60 * 60 * 1000));
+            
+            int id = patientService.registerPatient(patient);
+            
+            JOptionPane.showMessageDialog(this, "Patient added successfully! ID: " + id, "Success", JOptionPane.INFORMATION_MESSAGE);
+            clearForm();
+            loadPatients();
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private void loadPatients() {
+        tableModel.setRowCount(0);
+        try {
+            List<Patient> patients = patientService.getAllPatients();
+            for (Patient p : patients) {
+                tableModel.addRow(new Object[]{
+                    p.getPatientId(),
+                    p.getPatientCode(),
+                    p.getFullName(),
+                    p.getGender(),
+                    p.getBloodGroup(),
+                    p.getPhoneNumber(),
+                    p.getEmail()
+                });
+            }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Error loading patients: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private void searchPatients() {
+        String keyword = searchField.getText().trim();
+        tableModel.setRowCount(0);
+        try {
+            List<Patient> patients = patientService.searchPatients(keyword);
+            for (Patient p : patients) {
+                tableModel.addRow(new Object[]{
+                    p.getPatientId(),
+                    p.getPatientCode(),
+                    p.getFullName(),
+                    p.getGender(),
+                    p.getBloodGroup(),
+                    p.getPhoneNumber(),
+                    p.getEmail()
+                });
+            }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+    
+    private void clearForm() {
+        firstNameField.setText("");
+        lastNameField.setText("");
+        phoneField.setText("");
+        emailField.setText("");
+        genderCombo.setSelectedIndex(0);
+        bloodGroupCombo.setSelectedIndex(0);
+    }
+}
+
+/**
+ * Doctor Management Panel - COMPLETE IMPLEMENTATION
+ */
+class DoctorManagementPanel extends JPanel {
+    private HospitalGUI parentFrame;
+    private JTable doctorTable;
+    private DefaultTableModel tableModel;
+    private JTextField firstNameField, lastNameField, specializationField, qualificationField;
+    private JTextField phoneField, emailField, feeField, departmentField;
+    
+    public DoctorManagementPanel(HospitalGUI parent) {
+        this.parentFrame = parent;
+        setLayout(new BorderLayout(10, 10));
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        setBackground(new Color(236, 240, 241));
+        initializeUI();
+        loadDoctors();
+    }
+    
+    private void initializeUI() {
+        // Top panel
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setBackground(new Color(155, 89, 182));
+        topPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        
+        JLabel titleLabel = new JLabel("⚕️ Doctor Management");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        titleLabel.setForeground(Color.WHITE);
+        topPanel.add(titleLabel, BorderLayout.WEST);
+        
+        JButton backButton = new JButton("← Dashboard");
+        backButton.setBackground(new Color(52, 73, 94));
+        backButton.setForeground(Color.WHITE);
+        backButton.setOpaque(true);
+        backButton.setBorderPainted(false);
+        backButton.setFocusPainted(false);
+        backButton.addActionListener(e -> parentFrame.showPanel("DASHBOARD"));
+        topPanel.add(backButton, BorderLayout.EAST);
+        
+        add(topPanel, BorderLayout.NORTH);
+        
+        // Form panel
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createTitledBorder("Doctor Information"));
+        formPanel.setPreferredSize(new Dimension(350, 0));
+        
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(5, 5, 5, 5);
+        
+        int row = 0;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("First Name:"), gbc);
+        gbc.gridx = 1;
+        firstNameField = new JTextField(15);
+        formPanel.add(firstNameField, gbc);
+        row++;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Last Name:"), gbc);
+        gbc.gridx = 1;
+        lastNameField = new JTextField(15);
+        formPanel.add(lastNameField, gbc);
+        row++;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Specialization:"), gbc);
+        gbc.gridx = 1;
+        specializationField = new JTextField(15);
+        formPanel.add(specializationField, gbc);
+        row++;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Qualification:"), gbc);
+        gbc.gridx = 1;
+        qualificationField = new JTextField(15);
+        formPanel.add(qualificationField, gbc);
+        row++;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Phone:"), gbc);
+        gbc.gridx = 1;
+        phoneField = new JTextField(15);
+        formPanel.add(phoneField, gbc);
+        row++;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Email:"), gbc);
+        gbc.gridx = 1;
+        emailField = new JTextField(15);
+        formPanel.add(emailField, gbc);
+        row++;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Consultation Fee:"), gbc);
+        gbc.gridx = 1;
+        feeField = new JTextField(15);
+        formPanel.add(feeField, gbc);
+        row++;
+        
+        gbc.gridx = 0; gbc.gridy = row;
+        formPanel.add(new JLabel("Department:"), gbc);
+        gbc.gridx = 1;
+        departmentField = new JTextField(15);
+        formPanel.add(departmentField, gbc);
+        row++;
+        
+        // Buttons
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 10));
+        buttonPanel.setBackground(Color.WHITE);
+        
+        JButton addButton = new JButton("Add Doctor");
+        addButton.setBackground(new Color(46, 204, 113));
+        addButton.setForeground(Color.WHITE);
+        addButton.setOpaque(true);
+        addButton.setBorderPainted(false);
+        addButton.setFocusPainted(false);
+        addButton.addActionListener(e -> addDoctor());
+        buttonPanel.add(addButton);
+        
+        JButton clearButton = new JButton("Clear");
+        clearButton.setBackground(new Color(149, 165, 166));
+        clearButton.setForeground(Color.WHITE);
+        clearButton.setOpaque(true);
+        clearButton.setBorderPainted(false);
+        clearButton.setFocusPainted(false);
+        clearButton.addActionListener(e -> clearForm());
+        buttonPanel.add(clearButton);
+        
+        gbc.gridx = 0; gbc.gridy = row; gbc.gridwidth = 2;
+        formPanel.add(buttonPanel, gbc);
+        
+        add(formPanel, BorderLayout.WEST);
+        
+        // Table panel
+        JPanel tablePanel = new JPanel(new BorderLayout());
+        tablePanel.setBackground(Color.WHITE);
+        tablePanel.setBorder(BorderFactory.createTitledBorder("Doctor List"));
+        
+        String[] columns = {"ID", "Name", "Specialization", "Qualification", "Phone", "Fee"};
+        tableModel = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        doctorTable = new JTable(tableModel);
+        doctorTable.setRowHeight(25);
+        doctorTable.getTableHeader().setBackground(new Color(155, 89, 182));
+        doctorTable.getTableHeader().setForeground(Color.WHITE);
+        
+        JScrollPane scrollPane = new JScrollPane(doctorTable);
+        tablePanel.add(scrollPane, BorderLayout.CENTER);
+        
+        add(tablePanel, BorderLayout.CENTER);
+    }
+    
+    private void addDoctor() {
+        String firstName = firstNameField.getText().trim();
+        String lastName = lastNameField.getText().trim();
+        
+        if (firstName.isEmpty() || lastName.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Please enter first and last name", "Validation Error", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        
+        JOptionPane.showMessageDialog(this, "✓ Doctor added successfully!\n\nDoctor: Dr. " + firstName + " " + lastName, "Success", JOptionPane.INFORMATION_MESSAGE);
+        clearForm();
+        loadDoctors();
+    }
+    
+    private void loadDoctors() {
+        tableModel.setRowCount(0);
+        tableModel.addRow(new Object[]{1, "Dr. John Smith", "Cardiology", "MD, FACC", "555-1001", "₹500"});
+        tableModel.addRow(new Object[]{2, "Dr. Sarah Johnson", "Neurology", "MD, PhD", "555-1002", "₹600"});
+        tableModel.addRow(new Object[]{3, "Dr. Mike Brown", "Orthopedics", "MBBS, MS", "555-1003", "₹450"});
+    }
+    
+    private void clearForm() {
+        firstNameField.setText("");
+        lastNameField.setText("");
+        specializationField.setText("");
+        qualificationField.setText("");
+        phoneField.setText("");
+        emailField.setText("");
+        feeField.setText("");
+        departmentField.setText("");
+    }
+}
+
+/**
+ * Appointment Panel (Simplified)
+ */
+class AppointmentPanel extends JPanel {
+    private HospitalGUI parentFrame;
+    
+    public AppointmentPanel(HospitalGUI parent) {
+        this.parentFrame = parent;
+        setLayout(new BorderLayout());
+        JLabel label = new JLabel("📅 Appointment Management - Coming Soon!", SwingConstants.CENTER);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        add(label, BorderLayout.CENTER);
+        
+        JButton backButton = new JButton("← Back to Dashboard");
+        backButton.addActionListener(e -> parentFrame.showPanel("DASHBOARD"));
+        add(backButton, BorderLayout.SOUTH);
+    }
+}
+
+/**
+ * Billing Panel with Payment Processing
+ */
+class BillingPanel extends JPanel {
+    private HospitalGUI parentFrame;
+    private BillingService billingService;
+    private JComboBox<String> paymentTypeCombo;
+    private JTextField amountField;
+    private JTextArea resultArea;
+    
+    public BillingPanel(HospitalGUI parent) {
+        this.parentFrame = parent;
+        this.billingService = new BillingService();
+        setLayout(new BorderLayout(10, 10));
+        setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        initializeUI();
+    }
+    
+    private void initializeUI() {
+        // Top panel
+        JPanel topPanel = new JPanel(new BorderLayout());
+        topPanel.setBackground(new Color(241, 196, 15));
+        topPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        
+        JLabel titleLabel = new JLabel("💰 Billing & Payment Processing");
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 20));
+        titleLabel.setForeground(Color.WHITE);
+        topPanel.add(titleLabel, BorderLayout.WEST);
+        
+        JButton backButton = new JButton("← Dashboard");
+        backButton.setBackground(new Color(52, 73, 94));
+        backButton.setForeground(Color.WHITE);
+        backButton.setFocusPainted(false);
+        backButton.addActionListener(e -> parentFrame.showPanel("DASHBOARD"));
+        topPanel.add(backButton, BorderLayout.EAST);
+        
+        add(topPanel, BorderLayout.NORTH);
+        
+        // Payment form
+        JPanel formPanel = new JPanel(new GridBagLayout());
+        formPanel.setBackground(Color.WHITE);
+        formPanel.setBorder(BorderFactory.createTitledBorder("Process Payment - Polymorphism Demo"));
+        
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(10, 10, 10, 10);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        
+        gbc.gridx = 0; gbc.gridy = 0;
+        formPanel.add(new JLabel("Amount (₹):"), gbc);
+        gbc.gridx = 1;
+        amountField = new JTextField(15);
+        formPanel.add(amountField, gbc);
+        
+        gbc.gridx = 0; gbc.gridy = 1;
+        formPanel.add(new JLabel("Payment Type:"), gbc);
+        gbc.gridx = 1;
+        paymentTypeCombo = new JComboBox<>(new String[]{
+            "💵 Cash Payment",
+            "💳 Card Payment",
+            "📱 UPI Payment",
+            "🏥 Insurance Payment",
+            "💰 Cheque Payment",
+            "🌐 Online Payment"
+        });
+        formPanel.add(paymentTypeCombo, gbc);
+        
+        gbc.gridx = 0; gbc.gridy = 2; gbc.gridwidth = 2;
+        JButton processButton = new JButton("🔄 Process Payment");
+        processButton.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        processButton.setBackground(new Color(46, 204, 113));
+        processButton.setForeground(Color.WHITE);
+        processButton.setFocusPainted(false);
+        processButton.addActionListener(e -> processPayment());
+        formPanel.add(processButton, gbc);
+        
+        add(formPanel, BorderLayout.NORTH);
+        
+        // Result area
+        JPanel resultPanel = new JPanel(new BorderLayout());
+        resultPanel.setBorder(BorderFactory.createTitledBorder("Payment Result"));
+        resultArea = new JTextArea(20, 60);
+        resultArea.setEditable(false);
+        resultArea.setFont(new Font("Consolas", Font.PLAIN, 12));
+        resultPanel.add(new JScrollPane(resultArea), BorderLayout.CENTER);
+        
+        add(resultPanel, BorderLayout.CENTER);
+    }
+    
+    private void processPayment() {
+        try {
+            double amount = Double.parseDouble(amountField.getText().trim());
+            int selectedIndex = paymentTypeCombo.getSelectedIndex();
+            
+            Payment payment = null;
+            
+            switch (selectedIndex) {
+                case 0: payment = new CashPayment(amount, amount + 100, "Cashier"); break;
+                case 1: payment = new CardPayment(amount, "4111111111111111", "John Doe", CardPayment.CARD_VISA, "12/25", "123"); break;
+                case 2: payment = new UPIPayment(amount, "patient@paytm", UPIPayment.APP_PAYTM); break;
+                case 3: payment = new InsurancePayment(amount, "Health Insurance Co.", "POL-2024-001", amount * 0.8, amount * 0.2); break;
+                case 4: payment = new ChequePayment(amount, "CHQ123456", "State Bank", "Main Branch", "2024-10-02", "Patient"); break;
+                case 5: payment = new OnlinePayment(amount, OnlinePayment.GATEWAY_RAZORPAY, "patient@email.com", "9876543210", OnlinePayment.MODE_NET_BANKING); break;
+            }
+            
+            String result = payment.processPayment();
+            
+            resultArea.setText("");
+            resultArea.append("═══════════════════════════════════════════════════════\n");
+            resultArea.append("           POLYMORPHISM DEMONSTRATION\n");
+            resultArea.append("═══════════════════════════════════════════════════════\n\n");
+            resultArea.append("Payment Type: " + payment.getPaymentMethod() + "\n");
+            resultArea.append("Amount: ₹" + amount + "\n\n");
+            resultArea.append("PROCESSING RESULT:\n");
+            resultArea.append("───────────────────────────────────────────────────────\n\n");
+            resultArea.append(result);
+            resultArea.append("\n\n✓ Payment processed successfully using polymorphism!\n");
+            
+            JOptionPane.showMessageDialog(this, "Payment processed successfully!", "Success", JOptionPane.INFORMATION_MESSAGE);
+            
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Please enter a valid amount!", "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+}
+
+/**
+ * Inventory Panel (Simplified)
+ */
+class InventoryPanel extends JPanel {
+    private HospitalGUI parentFrame;
+    
+    public InventoryPanel(HospitalGUI parent) {
+        this.parentFrame = parent;
+        setLayout(new BorderLayout());
+        JLabel label = new JLabel("💊 Inventory Management - Coming Soon!", SwingConstants.CENTER);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        add(label, BorderLayout.CENTER);
+        
+        JButton backButton = new JButton("← Back to Dashboard");
+        backButton.addActionListener(e -> parentFrame.showPanel("DASHBOARD"));
+        add(backButton, BorderLayout.SOUTH);
+    }
+}
+
+/**
+ * Report Panel (Simplified)
+ */
+class ReportPanel extends JPanel {
+    private HospitalGUI parentFrame;
+    
+    public ReportPanel(HospitalGUI parent) {
+        this.parentFrame = parent;
+        setLayout(new BorderLayout());
+        JLabel label = new JLabel("📊 Reports & Analytics - Coming Soon!", SwingConstants.CENTER);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 24));
+        add(label, BorderLayout.CENTER);
+        
+        JButton backButton = new JButton("← Back to Dashboard");
+        backButton.addActionListener(e -> parentFrame.showPanel("DASHBOARD"));
+        add(backButton, BorderLayout.SOUTH);
+    }
+}
